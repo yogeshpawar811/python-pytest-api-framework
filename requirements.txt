@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+psycopg[binary]
+PyJWT
+requests
+pytest
+pytest-xdist
+pytest-cov
+jsonschema
+openpyxl
+allure-pytest
