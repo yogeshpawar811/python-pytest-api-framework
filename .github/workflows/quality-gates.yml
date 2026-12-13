@@ -1,0 +1,47 @@
+name: API quality gates
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: demo
+          POSTGRES_PASSWORD: demo
+          POSTGRES_DB: demo
+        ports: [5432:5432]
+        options: --health-cmd "pg_isready -U demo" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://demo:demo@localhost:5432/demo
+      JWT_SECRET: synthetic-ci-only-secret-not-for-production-123456
+      DEMO_PASSWORD: synthetic-ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: |
+          mkdir -p reports
+          pip freeze > reports/dependencies.txt
+          pip install pip-audit
+          pip-audit -r reports/dependencies.txt -f json -o reports/audit.json
+      - run: |
+          uvicorn app.external:app --port 8001 > reports/external.log 2>&1 &
+          coverage run --source=app -m uvicorn app.main:app --port 8000 > reports/api.log 2>&1 &
+          echo $! > /tmp/api.pid
+          for i in $(seq 1 30); do curl -fsS localhost:8000/health && curl -fsS localhost:8001/health && exit 0; sleep 1; done
+          exit 1
+      - run: python -m pytest -n 2 --junitxml=reports/junit.xml --alluredir=reports/allure
+      - if: always()
+        run: |
+          if [ -f /tmp/api.pid ]; then kill -INT $(cat /tmp/api.pid) || true; sleep 2; coverage xml -o reports/coverage.xml || true; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-quality-reports
+          path: reports/
