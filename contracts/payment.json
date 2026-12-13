@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "required": [
+    "id",
+    "account",
+    "idem",
+    "amount",
+    "beneficiary"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "account": {
+      "type": "string"
+    },
+    "idem": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "beneficiary": {
+      "enum": [
+        "john",
+        "jane"
+      ]
+    }
+  }
+}
