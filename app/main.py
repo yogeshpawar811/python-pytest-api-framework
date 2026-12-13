@@ -30,7 +30,7 @@ class Login(BaseModel):
     password:str
 @app.post("/auth/token")
 def login(body:Login):
-    if not secrets.compare_digest(body.password,os.environ["DEMO_PASSWORD"]) or body.username not in ("customer","admin"):
+    if not secrets.compare_digest(body.password,os.environ["ADMIN_PASSWORD" if body.username=="admin" else "DEMO_PASSWORD"]) or body.username not in ("customer","admin"):
         raise HTTPException(401,"Invalid credentials")
     return {"access_token":jwt.encode({"sub":body.username,"exp":int(time.time())+600,"iss":"demo","aud":"bank"},SECRET,algorithm="HS256"),"token_type":"bearer"}
 def identity(authorization:str=Header(default="")):
