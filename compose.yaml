@@ -18,6 +18,7 @@ services:
     environment:
       DATABASE_URL: postgresql://demo:demo@db:5432/demo
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD}
       EXTERNAL_URL: http://external:8001
     depends_on:
@@ -30,6 +31,7 @@ services:
       DATABASE_URL: postgresql://demo:demo@db:5432/demo
       BASE_URL: http://api:8000
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       DEMO_PASSWORD: ${DEMO_PASSWORD:?set DEMO_PASSWORD}
     volumes: ["./reports:/app/reports"]
     command: python -m pytest -n 2 --junitxml=reports/junit.xml --alluredir=reports/allure
