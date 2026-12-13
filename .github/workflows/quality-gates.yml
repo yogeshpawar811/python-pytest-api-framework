@@ -18,6 +18,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://demo:demo@localhost:5432/demo
       JWT_SECRET: synthetic-ci-only-secret-not-for-production-123456
+      ADMIN_PASSWORD: synthetic-ci-admin-password
       DEMO_PASSWORD: synthetic-ci-only-password
     steps:
       - uses: actions/checkout@v4
