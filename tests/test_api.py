@@ -138,3 +138,37 @@ def test_tampered_token(clients,account):
     c=clients[1]
     token=jwt.encode({"sub":"admin","exp":int(time.time())+60,"iss":"demo","aud":"bank"},"wrong-key"*4,algorithm="HS256")
     assert c.call("GET","/accounts/"+account,headers={"Authorization":"Bearer "+token}).status_code==401
+
+@pytest.mark.parametrize("field",["id","balance","owner","role"])
+def test_account_extra(clients,field):
+    body={"id":"customer-"+uuid.uuid4().hex,"balance":5000}
+    if field in body:
+        body[field]=None
+    else: body[field]="admin"
+    assert clients[0].call("POST","/accounts",json=body).status_code==422
+
+@pytest.mark.parametrize("amount",[-1,1000001,1.5,"100",True])
+def test_account_invalid_balance(clients,amount):
+    assert clients[0].call("POST","/accounts",json={"id":"customer-"+uuid.uuid4().hex,"balance":amount}).status_code==422
+
+@pytest.mark.parametrize("key",["", "x"*101])
+def test_invalid_key(clients,account,key):
+    assert pay(clients[1],account,key=key).status_code==422
+
+@pytest.mark.parametrize("name",["admin","customer"])
+def test_wrong_role_password(clients,name):
+    password=os.environ["DEMO_PASSWORD" if name=="admin" else "ADMIN_PASSWORD"]
+    assert clients[1].call("POST","/auth/token",json={"username":name,"password":password}).status_code==401
+
+@pytest.mark.parametrize("key",["missing","' OR 1=1 --","00000000-0000-0000-0000-000000000000"])
+def test_missing_payment(clients,key):
+    assert clients[1].call("GET","/payments/"+key).status_code==404
+
+@pytest.mark.parametrize("amount",[1,500,5000])
+def test_other_payment(clients,amount):
+    a,c=clients
+    key="other-"+uuid.uuid4().hex
+    assert a.call("POST","/accounts",json={"id":key,"balance":5000}).status_code==201
+    r=pay(a,key,amount)
+    assert r.status_code==201
+    assert c.call("GET","/payments/"+r.json()["id"]).status_code==403
